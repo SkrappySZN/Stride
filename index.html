@@ -1702,7 +1702,7 @@ function normalize(d){
 // A custom exercise that has since become a built-in one (same name): its logs move to the built-in id.
 function adoptBuiltIns(n){
   for (const c of n.liftEx){
-    const b = LIFTS.find(l => l.name.toLowerCase() === String(c.name).toLowerCase());
+    const nm = String(c.name).trim().toLowerCase(), b = LIFTS.find(l => [l.name, ...(l.aka ?? [])].some(x => x.toLowerCase() === nm));
     if (!b) continue;
     n.liftEx = n.liftEx.filter(x => x !== c);
     n.lifts = n.lifts.map(l => l.ex === c.id ? { ...l, ex:b.id } : l);
@@ -5076,6 +5076,8 @@ const LIFTS = [
   { id:'lateral', name:'Lateral raise', g:'Push', f:'lateral', inc:5, m:'sdelt', m2:'upback' },
   { id:'latmachine', name:'Lateral raise machine', g:'Push', f:'lateral', inc:5, m:'sdelt', m2:'upback' },
   { id:'cablelat', name:'Single-arm cable lateral raise', g:'Push', f:'lateral', inc:5, m:'sdelt', m2:'upback' },
+  // aka: names people gave this before it was built in, so their logs move over (adoptBuiltIns).
+  { id:'frontraise', name:'Dumbbell front raise (per dumbbell)', g:'Push', f:'frontraise', inc:5, m:'fdelt', m2:'sdelt uchest', aka:['Dumbbell front raise', 'Front raise', 'Front raise (dumbbells)'] },
   { id:'pushdown', name:'Triceps pushdown (cable)', g:'Push', f:'triceps', inc:5, m:'triceps' },
   { id:'ohext', name:'Overhead triceps extension (dumbbell)', g:'Push', f:'triceps', inc:5, m:'triceps' },
   { id:'cableohext', name:'Cable overhead triceps extension (rope)', g:'Push', f:'triceps', inc:5, m:'triceps' },
@@ -5492,6 +5494,7 @@ const HOWTO = {
   dbfly:{ eq:'Two dumbbells and a flat bench (per dumbbell)', set:'Lie back, dumbbells over your chest, palms facing each other, elbows slightly bent.', cues:['Open your arms wide in an arc.', 'Stop at a stretch across your chest.', 'Hug them back together.'], avoid:'Going heavy. This is a stretch-and-squeeze move.' },
   latmachine:{ eq:'Lateral raise machine (seated, pads on the outside of your arms)', set:'Set the seat so your shoulders line up with the machine’s pivots. Sit tall, chest against the pad if there is one, the arm pads on the outside of your arms just above the elbows, hands on the handles.', cues:['Raise your elbows out to the sides up to shoulder height.', 'Pause for a second at the top.', 'Lower slowly, stopping before the stack touches down.'], avoid:'Shrugging your shoulders up toward your ears, or leaning back to heave the weight. Lead with your elbows; the hands just hold on.' },
   cablelat:{ eq:'Cable station with a handle, set at the bottom (log one arm’s weight)', set:'Stand side-on to the cable, holding the handle in the hand farther from it, so the cable runs across the front of your body. Hold the machine with your other hand.', cues:['Raise your arm out to the side up to shoulder height, elbow slightly bent.', 'Pause for a second at the top.', 'Lower slowly back across your body. All reps, then switch arms.'], avoid:'Leaning away from the machine or shrugging. The cable keeps tension the whole way, so it’s lighter than a dumbbell.' },
+  frontraise:{ eq:'Two light dumbbells (per dumbbell)', set:'Stand tall, dumbbells in front of your thighs, palms facing back, elbows slightly bent.', cues:['Raise both arms out in front to shoulder height, elbows staying soft.', 'Pause, palms facing down.', 'Lower slowly.'], avoid:'Leaning back or swinging to get the weight up. Light weight is normal here.' },
   lateral:{ eq:'Two light dumbbells (or a cable)', set:'Stand tall, dumbbells at your sides, elbows slightly bent.', cues:['Raise your arms out to the sides up to shoulder height.', 'Lead with your elbows.', 'Lower slowly.'], avoid:'Shrugging or swinging. Light weight is normal here.' },
   pushdown:{ eq:'Cable station with a rope or short bar set at the top', set:'Stand close, elbows tucked in at your sides.', cues:['Push down until your arms are straight.', 'Squeeze the back of your arms.', 'Let it rise until your forearms are level, elbows staying put.'], avoid:'Elbows drifting forward and leaning your body weight on it.' },
   ohext:{ eq:'One dumbbell', set:'Sit or stand. Hold the dumbbell overhead with both hands under the top end.', cues:['Lower it behind your head by bending only your elbows.', 'Elbows point up and stay close to your head.', 'Straighten back up.'], avoid:'Elbows flaring out wide.' },
@@ -6712,6 +6715,11 @@ const LMOVES = {
     // Arms opening out to the sides point away from you, so side-on they look short.
     b:wide(lpose({ p:[66, 80], t:180, hd:190, f1:[92, 107], W:[33, 49], eb:1 }), .22),
     gear:P => bell(P.w1) },
+  frontraise: { dur:1.5,
+    a:lpose({ p:[60, 62], f1:STANDF, w:[7, 30], eb:1 }),
+    b:lpose({ p:[60, 62], f1:STANDF, w:[31, 1], eb:1 }),
+    // Palms back then down: the handle points at you, so you see the dumbbell's end.
+    gear:P => knob(P.w1, 5) },
   lateral: { dur:1.5, front:true,
     a:lpose({ p:[60, 62], f1:[65, 107], f2:[55, 107], kb:-1, kb2:1, front:true, w:[7, 31], w2r:[-7, 31], eb:-1, eb2:1 }),
     b:lpose({ p:[60, 62], f1:[65, 107], f2:[55, 107], kb:-1, kb2:1, front:true, w:[31, 3], w2r:[-31, 3], eb:1, eb2:-1 }),
