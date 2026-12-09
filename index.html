@@ -46,6 +46,7 @@
 
   --series-1:#2a78d6;
   --series-1-wash:rgba(42,120,214,.08);
+  --series-2:#e2661f;         /* second series (treadmill miles) */
   --walk:#bfc2ba;
 
   --good:#0ca30c;  --good-text:#006300;
@@ -67,7 +68,7 @@
     --ink:#f3f4f0; --ink-2:#b8bbb3; --muted:#7f838a;
     --line:#24272c; --grid:#22252a; --axis:#393d43;
     --accent-text:#d4ff3a; --logo-accent:#d4ff3a;
-    --series-1:#3987e5; --series-1-wash:rgba(57,135,229,.10);
+    --series-1:#3987e5; --series-1-wash:rgba(57,135,229,.10); --series-2:#ee7a34;
     --walk:#4a4e55;
     --good-text:#3fcf3f; --warn-text:#fab219; --crit-text:#ff7a7a;
     --shadow:none;
@@ -79,7 +80,7 @@
   --ink:#eef0ea; --ink-2:#aab0a8; --muted:#6c727a;
   --line:#1c2025; --grid:#171a1f; --axis:#2c3137;
   --accent-text:#d4ff3a; --logo-accent:#d4ff3a;
-  --series-1:#52d3ff; --series-1-wash:rgba(82,211,255,.08);
+  --series-1:#52d3ff; --series-1-wash:rgba(82,211,255,.08); --series-2:#ff8f45;
   --glow:0 0 22px rgba(212,255,58,.28);
   --glow-text:0 0 18px rgba(212,255,58,.45);
   --hair:rgba(255,255,255,.035);
@@ -2809,6 +2810,7 @@ const EXPLAIN = {
   drift: () => 'How much your heart rate rose from the first half of the jog to the second at the same pace. Under about 5 bpm means your body is coping well and you’re ready to go a little longer.',
   gate: () => 'Each Sunday night the plan looks back at the week: did you get your runs in, were your legs fine at 48 hours, and did you stay under your heart-rate limits? All green moves you up a week; otherwise you repeat it. Repeating a week is normal and keeps you healthy.',
   zones: () => 'Your threshold is the heart rate where running stops feeling sustainable. Garmin estimates it after a few runs. Every zone, limit and chart in Stride is set from it, so it’s worth getting right.',
+  weekMiles: () => 'How many miles you ran each week, with treadmill miles stacked on top of outside ones. Steady weeks build fitness; a week much bigger than the ones before it is when shins and knees tend to complain, so grow it a little at a time. This week’s bar is only so far. Treadmill miles come from the watch unless you typed in what the treadmill said.',
   totals: () => 'Everything you ran in the period, with treadmill and outside runs side by side. Avg pace is your total time divided by your total miles, walk breaks included, so longer runs count for more than short ones. Jog pace leaves the walk breaks out. Treadmill miles come from the watch unless you type in what the treadmill said on the run’s page, and the watch can be 5–10% off indoors. Strides and drills aren’t counted.',
   treadmill: () => 'Your heart rate on the treadmill, compared only with other treadmill runs at the same belt speed. The belt sets the pace exactly, so if the same speed costs fewer beats over the weeks, you’re fitter: one of the cleanest checks there is. For the belt speed, type what you set it to on the run’s page (“Belt speed”); otherwise Stride estimates it from the distance and time, which a warm-up walk drags a little low. Runs with walk breaks or faster pieces mix speeds, so they’re left out. Indoor and outdoor runs aren’t mixed: a warm gym with no breeze, and a belt that helps pull your legs through, change the beats. Heat, sleep and caffeine move heart rate by a few beats, so look at the trend over weeks, not one run.',
   take: () => 'A read of this run the way a coach would give it, written by Stride from your own history (nothing leaves the app). It compares the run with your last few of a similar distance, indoors with indoors and outdoors with outdoors: faster for the same or lower heart rate means fitness is building. Then it looks inside the run (how much was easy, when it got hard, whether heart rate crept up) and ends with one thing to do next.',
@@ -4505,6 +4507,7 @@ function renderRunsList(){
     stats: [['Last 30 days', last30.length, 'runs'], ['Miles · 30 days', last30.reduce((a, r) => a + (r.distMi ?? 0), 0).toFixed(1)], ['All-time miles', runs.reduce((a, r) => a + (r.distMi ?? 0), 0).toFixed(1)]],
   }) + `<div class="wrap">
     ${totalsCard(runs)}
+    ${weekMilesCard()}
     ${shoesCard()}
     <div class="card runs-table-card">
     <ul class="run-cards">${rows.map(r => `<li><a href="#runs/${r.id}">
@@ -4536,6 +4539,31 @@ function renderRunsList(){
     </table></div></div>
     <p class="card-sub" style="margin-top:12px">An amber or red dot means something on that run is worth a look. Missing a run? <a href="#setup">Upload its FIT file</a>.</p>
     ${otherTable()}</div>`;
+  drawWeekMiles(runs);
+}
+// Miles per week for the last 12 weeks, outside and treadmill stacked, so a shift indoors shows.
+function weekMiles(runs){
+  const now = weekStart(todayYmd()), out = [];
+  for (let i = 11; i >= 0; i--) out.push({ date:addDays(now, -7 * i), o:0, t:0, n:0 });
+  for (const r of runs){
+    const w = out.find(x => x.date === weekStart(r.date)); if (!w) continue;
+    w[isTreadmill(r) ? 't' : 'o'] += r.distMi ?? 0; w.n++;
+  }
+  return out;
+}
+const weekMilesCard = () => `<div class="card" style="margin-bottom:16px">
+  <div class="card-head"><h2>Miles per week${infoBtn}</h2><span class="card-sub">last 12 weeks</span></div>${explain('weekMiles')}
+  <div class="legend"><span><i style="background:var(--series-1)"></i>Outside</span><span><i style="background:var(--series-2)"></i>Treadmill</span></div>
+  <div class="chart" id="c-wkmi"></div></div>`;
+function drawWeekMiles(runs){
+  const host = $('#c-wkmi'); if (!host) return;
+  const weeks = weekMiles(runs), thisWk = weekStart(todayYmd());
+  const top = Math.max(...weeks.map(w => w.o + w.t)), max = Math.max(2, Math.ceil(top));
+  chartColumns(host, {
+    cats: weeks, series: [{ key:'o', color:css('--series-1') }, { key:'t', color:css('--series-2') }], max,
+    ticks: niceTicks(0, max, max <= 6 ? 1 : max <= 14 ? 2 : 5), labelFmt: c => c.o + c.t ? (c.o + c.t).toFixed(1) : '',
+    tipFmt: c => `<b>Week of ${fmtDate(c.date)}</b><br>${c.n ? `${(c.o + c.t).toFixed(1)} mi · ${c.n} run${c.n === 1 ? '' : 's'}${c.o && c.t ? `<br>${c.o.toFixed(1)} outside · ${c.t.toFixed(1)} treadmill` : c.t ? ' · treadmill' : ''}` : 'No runs'}${c.date === thisWk ? ' · so far' : ''}`,
+  });
 }
 // Totals and averages over a period, indoor and outdoor side by side. Pace is total time over total
 // miles (so long runs count for more than short ones), and it includes walk breaks; jog pace leaves them out.
