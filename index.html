@@ -5137,6 +5137,7 @@ const LIFTS = [
   { id:'tbarrow', name:'T-bar row (chest-supported machine)', g:'Pull', f:'hpull', inc:10, m:'upback lats', m2:'rdelt biceps' },
   { id:'dbrow', name:'Dumbbell row (per dumbbell)', g:'Pull', f:'hpull', inc:5, m:'lats upback', m2:'rdelt biceps' },
   { id:'cablerow', name:'Seated cable row', g:'Pull', f:'hpull', inc:5, m:'upback lats', m2:'rdelt biceps' },
+  { id:'platerow', name:'Seated row machine (plate-loaded)', g:'Pull', f:'hpull', inc:10, m:'upback lats', m2:'rdelt biceps', aka:['Seated row machine', 'Plate-loaded row', 'Seated plate-loaded row'] },
   { id:'invrow', name:'Inverted row', g:'Pull', f:'hpull', inc:5, m:'upback', m2:'lats rdelt biceps', bw:true },
   { id:'facepull', name:'Face pull', g:'Pull', f:'reardelt', inc:5, m:'rdelt upback' },
   { id:'reardelt', name:'Rear delt fly', g:'Pull', f:'reardelt', inc:5, m:'rdelt', m2:'upback' },
@@ -5553,6 +5554,7 @@ const HOWTO = {
   row:{ eq:'Barbell', set:'Bend at the hips until your body is about 45° or lower, back flat, bar hanging at arm’s length.', cues:['Pull the bar to your lower ribs.', 'Squeeze your shoulder blades together.', 'Lower slowly.'], avoid:'Standing up as you pull.' },
   tbarrow:{ eq:'Chest-supported T-bar row machine (plate-loaded lever)', set:'Load plates on the end of the lever. Stand on the foot platform, chest on the pad, and take the handles with your arms long.', cues:['Pull the handles toward your lower ribs, driving your elbows back.', 'Squeeze your shoulder blades together at the top.', 'Lower until your arms are straight again.'], avoid:'Lifting your chest off the pad to heave the weight. Log the plates you add: the lever has weight of its own.' },
   dbrow:{ eq:'One dumbbell and a flat bench', set:'One knee and hand on the bench, back flat, dumbbell hanging from the other hand.', cues:['Pull it toward your hip.', 'Keep your elbow close to your side.', 'Lower to a full stretch. All reps, then switch arms.'], avoid:'Twisting your body to heave it up.' },
+  platerow:{ eq:'Seated row machine (plate-loaded lever, no chest pad)', set:'Load plates on the lever. Sit tall on the seat, feet flat, and take the handles with your arms long in front of you.', cues:['Pull the handles to your lower chest, driving your elbows back.', 'Squeeze your shoulder blades together at the end.', 'Let your arms straighten slowly.'], avoid:'Leaning back to swing the weight. Your torso stays upright the whole time.' },
   cablerow:{ eq:'Seated cable row machine with a V-handle', set:'Feet on the platform, knees soft, sit tall.', cues:['Pull the handle to your belly.', 'Squeeze your shoulder blades together.', 'Reach forward slowly without rounding.'], avoid:'Rocking back and forth to move the weight.' },
   invrow:{ eq:'A bar set at waist height in a rack (or a Smith machine)', set:'Lie under the bar and grab it, heels on the floor, body straight.', cues:['Pull your chest up to the bar.', 'Hold a straight plank the whole time.', 'Lower to straight arms.'], avoid:'Hips sagging. Bend your knees to make it easier.' },
   facepull:{ eq:'Cable station with a rope, set at head height', set:'Hold the rope ends, palms facing in, and step back until your arms are straight.', cues:['Pull the rope toward your face, hands splitting apart past your ears.', 'Keep your elbows high.', 'Return slowly.'], avoid:'Going heavy and leaning back.' },
@@ -6807,6 +6809,11 @@ const LMOVES = {
     a:lpose({ p:[40, 93], t:-70, f1:[86, 90], kb:-1, ft:-80, w:[30, 6], eb:1 }),
     b:lpose({ p:[40, 93], t:-95, f1:[86, 90], kb:-1, ft:-80, W:[52, 80], eb:1 }),
     gear:P => cable([110, 86], P.w1) + knob(P.w1, 2.5) },
+  // Sitting tall with no chest pad; the lever pivots low in front and the plates ride on it.
+  platerow: { dur:1.5, props:SEAT(28, 86, false) + pulley(112, 100),
+    a:lpose({ p:[44, 83], f1:[76, 107], kb:-1, W:[75, 55], eb:1 }),
+    b:lpose({ p:[44, 83], f1:[76, 107], kb:-1, W:[55, 59], eb:1 }),
+    gear:P => cable([112, 100], P.w1).replace('kit-line', 'kit-plat') + plate([112 + (P.w1[0] - 112) * 0.35, 100 + (P.w1[1] - 100) * 0.35], 8) + knob(P.w1, 2.5) },
   // One straight line from heels to head, pivoting on the heels; the chest comes up to the bar.
   invrow: { dur:1.4, props:'<rect x="53" y="20" width="4" height="90" class="prop"/><rect x="47" y="54" width="16" height="4" rx="2" class="prop"/>',
     a:lpose({ p:[64.4, 89.1], t:-159, hd:-159, f1:[106, 105], ft:-80, W:[55, 56], eb:1 }),
