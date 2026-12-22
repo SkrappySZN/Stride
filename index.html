@@ -452,7 +452,26 @@ details.stored summary::-webkit-details-marker{display:none}
   .band-title{font-size:46px}
   main{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
   .kpi .k-val{font-size:54px}
+  .btn.small{min-height:40px; padding:8px 13px}
+  .icon-btn{width:40px; height:40px}
+  input[type="checkbox"]{width:22px; height:22px; flex:none}
+  /* Four numbers stay on one line instead of leaving one alone on a second. */
+  .band-stats:has(> :nth-child(4):last-child){grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px 8px}
+  .band-stats:has(> :nth-child(4):last-child) .bstat-v{font-size:25px}
+  .band-stats:has(> :nth-child(4):last-child) .bstat-v small{font-size:11px; margin-left:2px}
+  .band-stats:has(> :nth-child(4):last-child) .bstat-l{letter-spacing:.03em}
 }
+/* Phones only: jump chips on the long pages, and one + for the things you log daily. */
+.jumps, .quick-add{display:none}
+@media (max-width:720px){
+  .jumps{display:flex; gap:8px; position:sticky; top:var(--bar-h, 57px); z-index:20; margin:-16px -16px 12px; padding:8px 16px; overflow-x:auto; scrollbar-width:none; background:var(--bg); border-bottom:1px solid var(--line)}
+  .jumps::-webkit-scrollbar{display:none}
+  .jumps .pill{flex:none; min-height:40px; padding:8px 13px}
+  .quick-add{display:grid; place-items:center; position:fixed; right:16px; bottom:calc(78px + env(safe-area-inset-bottom)); z-index:35; width:54px; height:54px; border:0; border-radius:50%; background:var(--accent); color:var(--accent-ink); box-shadow:0 6px 20px rgba(0,0,0,.35); cursor:pointer}
+  .quick-add svg{width:24px; height:24px}
+  .quick-add[hidden], body.gym .quick-add{display:none}
+}
+
 
 /* ── App additions ────────────────────────────────────────────────── */
 :root{
@@ -750,7 +769,7 @@ body.gym main{padding-bottom:0}
 .gym-ex .lv-fig .fig{width:92px}
 .gym-name{font-family:var(--display, inherit); font-size:24px; line-height:1.1; margin:4px 0 6px}
 .gym-ex .lv-eq{margin:0; font-size:13px; color:var(--muted)}
-.gym-tools{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:4px 0 6px}
+.gym-tools{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:14px 0 6px}
 .gym-tools .pill{min-height:40px; padding:0 16px}
 .lv-set.cur{background:color-mix(in srgb, var(--accent) 8%, transparent); border-radius:12px; box-shadow:0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); padding:4px 0}
 .gym-foot{margin:16px 2px 0; text-align:center}
@@ -836,7 +855,8 @@ body.gym main{padding-bottom:0}
 .lv-chip.done .num{background:var(--accent); color:var(--accent-ink)}
 .lv-chip[aria-current]{border-color:var(--accent); color:var(--ink); box-shadow:var(--glow)}
 .lv-rest{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; padding:12px 16px; border-radius:var(--radius-sm); border:1px solid var(--accent); background:color-mix(in srgb, var(--accent) 10%, var(--surface))}
-.lv-rest > span:first-child{display:flex; align-items:baseline; gap:10px}
+.lv-rest > span:first-of-type{display:flex; align-items:baseline; gap:10px}
+@media (max-width:480px){ .lv-rest > span:first-of-type{flex-direction:column; gap:2px; line-height:1} .lv-rest .btn-row{flex-wrap:nowrap} .lv-rest .btn{white-space:nowrap; padding:8px 11px} }
 .lv-rest small{font-family:var(--mono); font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted)}
 .lv-rest b{font-family:var(--mono); font-size:30px; line-height:1; color:var(--ink)}
 .lv-rest.go{background:var(--accent)}
@@ -1231,6 +1251,7 @@ table.runs td, .kv b, .stat .s-v, .rc-nums, .te-cell b, .wx-h span, .num:not(.di
   </div>
 </header>
 
+<button class="quick-add" data-action="quick-add" aria-label="Log something" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
 <main>
   <section class="page" id="page-today"></section>
   <section class="page" id="page-progress"></section>
@@ -2584,7 +2605,7 @@ function chartHrTrend(host, runs){
   const x = d => m.l + d / span * (W - m.l - m.r);
   const y = v => m.t + (hi - v) / (hi - lo) * (H - m.t - m.b);
 
-  el('rect', { x:m.l, y:y(p.zones.easy), width:W - m.l - m.r, height:y(lo) - y(p.zones.easy), fill:css('--series-1-wash') }, svg);
+  el('rect', { x:m.l, y:y(p.zones.easy), width:W - m.l - m.r, height:Math.max(0, y(lo) - y(p.zones.easy)), fill:css('--series-1-wash') }, svg);
   hGrid(svg, niceTicks(lo, hi, 10), y, m.l, W - m.r);
   const weeks = span / 7, every = Math.ceil(weeks / 10);
   for (let w = 0; w < weeks; w++){
@@ -3780,6 +3801,7 @@ function renderProgress(){
   if (drifts.length) chartLine($('#c-drift'), drifts.map(r => ({ r, v:r.drift })), {
     lo: Math.min(0, Math.floor(Math.min(...drifts.map(r => r.drift)) / 5) * 5), hi: Math.max(15, Math.ceil(Math.max(...drifts.map(r => r.drift)) / 5) * 5), step: 5,
     tipFmt: pt => `<b>${fmtDate(pt.r.date)}</b><br>HR ${pt.v >= 0 ? 'rose' : 'fell'} ${Math.abs(pt.v)} bpm from the first half of the jogging to the second` });
+  jumpBar('progress');
 }
 
 // Longest and fastest so far, and what the age-grade levels mean at your age.
@@ -5789,16 +5811,8 @@ function renderLive(){
           <h1 class="gym-name">${esc(def.name)}</h1>
           ${how ? `<p class="lv-eq">${how.eq}</p>` : ''}${muscleLine(def)}</div>
       </div>
-      ${prevL ? `<div class="lv-last"><span>Last time · ${fmtDate(prevL.date)}</span><b>${fmtSets(prevL.sets, setMode(def), def.secs)}</b></div>` : ''}
-      ${bb ? `<div class="lv-last lv-best"><span>Your best · ${fmtDate(bb.best.date).slice(4)}</span><b>${setLabel(def, bb.best)}</b>
-        ${bb.reps ? `<span>Most reps · ${fmtDate(bb.reps.date).slice(4)}</span><b>${setLabel(def, bb.reps)}</b>` : ''}
-        <small>To beat it: ${beatTxt(def, bb.best)}</small></div>` : ''}
       ${it.try ? `<div class="lv-last lv-try"><span>Try today</span><b>${fmtSets(it.try, setMode(def), def.secs)}</b><small>${it.why}</small></div>` : `<p class="lv-why">${it.why}</p>`}
       ${warm && !LV.items.some(x => x.sets.some(s => s.done)) ? `<a class="lv-warm" href="#routine/${warm}">▶ Warm up first: ${ROUTINES[warm].name} · ${Math.round(routineSec(routineSteps(warm)) / 60)} min</a>` : ''}
-      <div class="gym-tools">${how ? `<button class="pill" data-action="lv-how" aria-expanded="${it.how}">${it.how ? 'Hide how-to' : 'How to do it'}</button>` : ''}<button class="pill" data-action="lv-swap" aria-expanded="${LV.swap}">Swap</button><button class="pill" data-action="lv-add-set">+ Set</button>${it.sets.length > 1 && !it.sets.at(-1).done ? '<button class="pill" data-action="lv-drop-set">− Set</button>' : ''}<button class="pill" data-action="lv-add-open">+ Exercise</button><button class="pill" data-action="lv-remove">Remove</button>${infoBtn}</div>${explain('liftLive')}
-      ${how && it.how ? `<div class="lv-how"><p><b>Set up:</b> ${how.set}</p><ol>${how.cues.map(c => `<li>${c}</li>`).join('')}</ol><p class="lv-avoid"><b>Watch for:</b> ${how.avoid}</p></div>` : ''}
-      ${LV.swap ? `<div class="wo-swap">${alts.length ? alts.map(l => `<button class="pill" data-lv-pick="${l.id}">${esc(l.name)}</button>`).join('') : '<small>No other variations listed for this one.</small>'}
-        ${LIFTS.some(l => l.id === it.ex) ? `<button class="link-btn" data-gym-skip="${it.ex}">${esc(def.name)} isn’t at my gym</button>` : ''}</div>` : ''}
       <div class="lv-sets">
         <div class="lv-set lv-head" aria-hidden="true"><span>Set</span><span>${def.assist ? 'help lbs' : def.bw ? '+ lbs' : 'lbs'}</span><span>${def.secs ? 'Secs' : 'Reps'}</span><span></span></div>
         ${it.sets.map((s, i) => `<div class="lv-set${s.done ? ' done' : ''}${i === cur ? ' cur' : ''}"><span class="num">${i + 1}</span>${stepper(i, 'lb', s.lb, def.assist ? 'help' : def.bw ? 'body' : 'lbs')}${stepper(i, 'reps', s.reps, def.secs ? 'sec' : 'reps')}
@@ -5806,6 +5820,14 @@ function renderLive(){
           ${prevL?.sets[i] ? `<small class="lv-prev">last time ${prevTxt(prevL.sets[i])}</small>` : ''}</div>`).join('')}
       </div>
       ${BARBELL.includes(it.ex) ? `<div class="lv-plates" id="lv-plates">${platesLine(it)}</div>` : ''}
+      <div class="gym-tools">${how ? `<button class="pill" data-action="lv-how" aria-expanded="${it.how}">${it.how ? 'Hide how-to' : 'How to do it'}</button>` : ''}<button class="pill" data-action="lv-swap" aria-expanded="${LV.swap}">Swap</button><button class="pill" data-action="lv-add-set">+ Set</button>${it.sets.length > 1 && !it.sets.at(-1).done ? '<button class="pill" data-action="lv-drop-set">− Set</button>' : ''}<button class="pill" data-action="lv-add-open">+ Exercise</button><button class="pill" data-action="lv-remove">Remove</button>${infoBtn}</div>${explain('liftLive')}
+      ${how && it.how ? `<div class="lv-how"><p><b>Set up:</b> ${how.set}</p><ol>${how.cues.map(c => `<li>${c}</li>`).join('')}</ol><p class="lv-avoid"><b>Watch for:</b> ${how.avoid}</p></div>` : ''}
+      ${LV.swap ? `<div class="wo-swap">${alts.length ? alts.map(l => `<button class="pill" data-lv-pick="${l.id}">${esc(l.name)}</button>`).join('') : '<small>No other variations listed for this one.</small>'}
+        ${LIFTS.some(l => l.id === it.ex) ? `<button class="link-btn" data-gym-skip="${it.ex}">${esc(def.name)} isn’t at my gym</button>` : ''}</div>` : ''}
+      ${prevL ? `<div class="lv-last"><span>Last time · ${fmtDate(prevL.date)}</span><b>${fmtSets(prevL.sets, setMode(def), def.secs)}</b></div>` : ''}
+      ${bb ? `<div class="lv-last lv-best"><span>Your best · ${fmtDate(bb.best.date).slice(4)}</span><b>${setLabel(def, bb.best)}</b>
+        ${bb.reps ? `<span>Most reps · ${fmtDate(bb.reps.date).slice(4)}</span><b>${setLabel(def, bb.reps)}</b>` : ''}
+        <small>To beat it: ${beatTxt(def, bb.best)}</small></div>` : ''}
       <p class="card-sub gym-foot">Swipe or use the arrows to move between exercises. Every ticked set saves straight away. Tap a ticked ✓ again to undo it.</p>
     </div>
     <div class="gym-bar"><div id="lv-rest">${liveRest()}</div>
@@ -6529,6 +6551,7 @@ function renderBody(){
   if (sleep.length) chartDaily($('#c-sleep'), sleep, { days, unit:'hrs', step:2, dec:1, bars:true });
   if (steps.length) chartDaily($('#c-steps'), steps, { days, unit:'steps', step:2000, bars:true });
   if (vo2.length > 1) chartDaily($('#c-vo2'), vo2, { days:Math.max(days, 90), unit:'', step:2, gapDays:60 });
+  jumpBar('body');
 }
 
 /* ═══ ROUTINES: follow-along stretching and strength ═════════════════
@@ -8215,6 +8238,12 @@ document.addEventListener('click', async e => {
   if (mt){ prefs.set('movesTab', mt.dataset.movesTab); renderMoves(); return; }
   const lt = e.target.closest('[data-lift-tab]');
   if (lt){ prefs.set('liftTab', lt.dataset.liftTab); readLiftForm(); renderLift(); return; }
+  const jp = e.target.closest('[data-jump]');
+  if (jp){
+    const c = jumpCard(...jp.dataset.jump.split('|')), off = $('.topbar').offsetHeight + jp.parentElement.offsetHeight + 10;
+    if (c) scrollTo({ top:c.getBoundingClientRect().top + scrollY - off, behavior:calm() ? 'auto' : 'smooth' });
+    return;
+  }
   const pg = e.target.closest('[data-pick-g]');
   if (pg){
     const g = pg.dataset.pickG, list = pg.closest('.ex-list');
@@ -8629,7 +8658,7 @@ document.addEventListener('click', async e => {
       if (lbs) doc.profile.weights = withWeight(doc.profile.weights, { date, lbs, when, ...(note ? { note } : {}) });
       if (fat || vo2) doc.profile.comps = [...(doc.profile.comps ?? []).filter(c => c.date !== date),
         { date, ...(fat ? { bodyFat:fat } : {}), ...(vo2 ? { vo2 } : {}), ...(note ? { note } : {}) }];
-      closeSheet(); await save(); toast('Saved'); renderBody(); break;
+      closeSheet(); await save(); toast('Saved'); render(); break;
     }
     case 'lift-add-set': readLiftForm(); liftUi.sets.push({ ...liftUi.sets.at(-1) }); redrawLiftLog(); break;
     case 'lift-same': {
@@ -8653,12 +8682,22 @@ document.addEventListener('click', async e => {
       if (u.editId){ doc.lifts = doc.lifts.map(l => l.id === u.editId ? { ...l, date:u.date, ex, sets } : l); toast('Updated'); }
       else logLift({ date:u.date, ex, sets, ...(u.day ? { day:u.day } : {}), ...(u.wo ? { wo:u.wo } : {}) });
       Object.assign(liftUi, { ex, day:null, wo:null, editId:null, date:u.editId ? null : u.date, name:'', sets:[{ lb:'', reps:'' }] });
-      closeSheet(); await save(); renderLift(); break;
+      closeSheet(); await save(); render(); break;
     }
     case 'log-menu': openSheet(logMenu()); break;
     case 'lift-progs': liftUi.progs = true; renderLift(); break;
     case 'pr-all': liftUi.prAll = !liftUi.prAll; renderLift(); break;
-    case 'lv-empty': readLiftForm(); closeSheet(); liveStart({ name:'Free workout', items:[], free:true }); setTimeout(() => $('[data-action="lv-add-open"]')?.click(), 0); break;
+    case 'quick-add': foodUi.date = null; openSheet(`<h2 class="sheet-title">Log something</h2><div class="ex-list">${[
+      LV ? ['lv-resume', 'Resume your workout', esc(LV.name)] : ['lv-empty', 'Start a workout', 'pick as you go'],
+      ['food-open', 'Food', 'calories and protein'], ['measure-open', 'Weigh-in', 'or a body measurement'], ['lift-log-open', 'One lift', 'now or earlier']]
+      .map(([a, t, sub]) => `<button class="ex-row" data-action="${a}">${t}<small>${sub}</small></button>`).join('')}</div>`); break;
+    case 'lv-empty': {
+      readLiftForm(); closeSheet();
+      const go = () => { liveStart({ name:'Free workout', items:[], free:true }); setTimeout(() => $('[data-action="lv-add-open"]')?.click(), 0); };
+      // From another page: get to Lift first, since changing page closes any open sheet.
+      if (location.hash.startsWith('#lift')) go(); else { addEventListener('hashchange', () => setTimeout(go, 0), { once:true }); location.hash = 'lift'; }
+      break;
+    }
     case 'lv-add-open': openSheet(`<h2 class="sheet-title">Add an exercise</h2>
       <input id="lv-q" class="ex-search" type="search" placeholder="Search, e.g. leg press" autocomplete="off" aria-label="Search exercises">
       <div class="ex-list" id="lv-list">${pickList('', 'data-lv-add')}</div>`); break; // no autofocus: a phone's keyboard would cover the list
@@ -8925,13 +8964,28 @@ document.addEventListener('submit', e => {
 });
 
 /* ── Routing ─────────────────────────────────────────────────────── */
-document.querySelectorAll('.tab[data-page]').forEach(b => b.addEventListener('click', () => { location.hash = b.dataset.page; }));
+document.querySelectorAll('.tab[data-page]').forEach(b => b.addEventListener('click', () => {
+  // The tab you're already on takes you back to the top, as phone apps do.
+  if (location.hash === '#' + b.dataset.page || (!location.hash && b.dataset.page === 'today')) scrollTo({ top:0, behavior:calm() ? 'auto' : 'smooth' });
+  location.hash = b.dataset.page;
+}));
 // A shared-workouts link: keep it until they choose, and tidy the address.
 async function takeShareLink(code){
   history.replaceState(null, '', location.pathname + location.search + '#lift');
   try { prefs.set('liftShare', await readShare(code)); prefs.set('liftTab', 'train'); }
   catch { toast('That share link didn’t come through whole: ask for it again'); }
   render();
+}
+/* Jump chips for the two longest pages: label, then how that card's heading starts. Missing cards are skipped. */
+const JUMPS = {
+  body: [['Weight', 'Weight'], ['Heart', 'Resting heart rate'], ['Sleep', 'Sleep'], ['Steps', 'Steps'], ['Food', 'Food'], ['Burn', 'What you burn'], ['Measurements', 'Measurements'], ['Aches', 'Aches'], ['Compare', 'How you compare']],
+  progress: [['Journey', 'The journey'], ['Goals', 'Your goals'], ['Badges', 'Badges'], ['Test route', 'Heart rate on the test route'], ['Treadmill', 'Treadmill heart rate'], ['Week', 'Week in review'], ['Bests', 'Personal bests'], ['More charts', 'Jogging vs walking']],
+};
+const jumpCard = (pg, h) => [...document.querySelectorAll(`#page-${pg} .card`)].find(c => c.querySelector('h2')?.textContent.trim().startsWith(h));
+function jumpBar(pg){
+  const have = JUMPS[pg].filter(([, h]) => jumpCard(pg, h)); if (have.length < 4) return;
+  document.documentElement.style.setProperty('--bar-h', $('.topbar').offsetHeight + 'px');
+  $(`#page-${pg} .wrap`)?.insertAdjacentHTML('afterbegin', `<nav class="jumps" aria-label="Jump to">${have.map(([l, h]) => `<button class="pill" data-jump="${pg}|${h}">${l}</button>`).join('')}</nav>`);
 }
 function render(){
   badgesInit();
@@ -8946,6 +9000,7 @@ function render(){
   // No plan yet: the intake, unless they've chosen to pick a plan by hand. Lifting works without one.
   if (!doc.planId && !['setup', 'routine', 'welcome', 'intake', 'lift', 'moves'].includes(pg)) pg = 'intake';
   if (pg !== 'lift') document.body.classList.remove('gym');
+  $('.quick-add').hidden = !['today', 'progress', 'runs', 'body', 'lift', 'plan'].includes(pg);
   document.querySelectorAll('.tab[data-page]').forEach(b => b.dataset.page === pg ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + pg));
   tip.classList.remove('show');
