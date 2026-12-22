@@ -784,6 +784,12 @@ body.gym main{padding-bottom:0}
 .ex-group{font-family:var(--mono); font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); margin:14px 0 4px}
 .ex-row{display:flex; justify-content:space-between; align-items:center; gap:10px; min-height:48px; padding:8px 4px; border:0; border-bottom:1px solid var(--line); background:none; color:var(--ink); font:inherit; font-size:16px; text-align:left; cursor:pointer}
 .ex-row small{color:var(--muted); font-size:12px}
+:is(#lv-list, #lf-list, #max-list) small{white-space:nowrap}
+.ex-tabs{display:flex; gap:6px; margin:4px 0 2px}
+.ex-tabs .pill{flex:1; padding:11px 0; font-size:14px; text-align:center}
+.ex-more summary{min-height:48px; display:flex; align-items:center; font-weight:600; color:var(--ink-2); cursor:pointer; border-bottom:1px solid var(--line)}
+.ex-more summary::after{content:'▾'; margin-left:auto; color:var(--muted)}
+.ex-more[open] summary::after{content:'▴'}
 /* Lift page: one action, then tabs */
 .lift-hero{margin-bottom:16px; border-color:color-mix(in srgb, var(--accent) 45%, var(--line))}
 .lift-hero-row{display:flex; justify-content:space-between; align-items:center; gap:16px; margin-top:4px}
@@ -5169,6 +5175,7 @@ const LIFTS = [
   { id:'calf', name:'Standing calf raise', g:'Legs', f:'calf', inc:10, m:'calves', legs:true },
   { id:'seatcalf', name:'Seated calf raise (machine)', g:'Legs', f:'calf', inc:10, m:'calves', legs:true },
   { id:'bench', name:'Bench press', g:'Push', f:'hpress', inc:5, m:'lchest', m2:'fdelt triceps' },
+  { id:'smithbench', name:'Smith machine bench press', g:'Push', f:'hpress', inc:5, m:'lchest', m2:'fdelt triceps', aka:['Smith bench', 'Smith bench press', 'Smith machine bench', 'Smith press', 'Bench press (Smith machine)'] },
   { id:'incline', name:'Incline bench press', g:'Push', f:'ipress', inc:5, m:'uchest fdelt', m2:'triceps' },
   { id:'dbbench', name:'Dumbbell bench press (per dumbbell)', g:'Push', f:'hpress', inc:5, m:'lchest', m2:'fdelt triceps' },
   { id:'dbincline', name:'Incline dumbbell press (per dumbbell)', g:'Push', f:'ipress', inc:5, m:'uchest fdelt', m2:'triceps' },
@@ -5519,6 +5526,11 @@ function liftHero(){
 }
 // One workout to start, the others a tap away; the week so far in one line above it.
 const exShort = id => liftDef(id).name.replace(/ \(.*\)$/, '');
+// The last three lifting days were all free workouts, so that's what Start should do.
+function freeHabit(){
+  const ls = doc.lifts.filter(l => !l.max), days = [...new Set(ls.map(l => l.date))].sort().slice(-3);
+  return days.length === 3 && !ls.some(l => days.includes(l.date) && (l.wo || l.day));
+}
 function liftPickHero(sets){
   const { pick, why, week, done } = liftSuggest(), last = w => doc.lifts.filter(l => l.wo === w.id).map(l => l.date).sort().at(-1) ?? '';
   const gOf = w => w.extra ? null : groupOf(w.items.map(it => it.ex)), rank = w => w.extra ? 4 : gOf(w) === pick ? 0 : 1 + LIFT_SPLIT.indexOf(gOf(w)) / 10;
@@ -5526,6 +5538,13 @@ function liftPickHero(sets){
   const [top, ...rest] = [...doc.workouts].sort((a, b) => rank(a) - rank(b) || (last(a) < last(b) ? -1 : last(a) > last(b) ? 1 : 0));
   const dow = d => DOW[parseYmd(d).getDay()], dayOf = g => week.filter(s => s.g === g).map(s => dow(s.date)).join(', ');
   const wk = [...LIFT_SPLIT.map(g => done.has(g) ? `<b>${g} ✓ ${dayOf(g)}</b>` : g), ...week.filter(s => !s.g).map(s => `<b>${esc(shortName(s.name))} ✓ ${dow(s.date)}</b>`)];
+  if (freeHabit()) return `<div class="card lift-hero"><p class="lift-wk"><span>This week</span> ${wk.join(' · ')}${sets ? ` · ${sets} set${sets === 1 ? '' : 's'} today` : ''}</p>
+    <div class="eyebrow">Free workout · suggested</div>
+    <div class="lift-hero-row"><div><h2 class="display">${pick}</h2><p class="card-sub">Pick as you go</p></div>
+      <button class="btn primary big" data-action="lv-empty">Start</button></div>
+    <p class="card-sub lift-why">${why}</p>
+    <div class="lift-pick-h">Or start a saved workout</div><div class="lift-chips">${[top, ...rest].map(w => `<button class="pill" data-wo-start="${w.id}">${esc(shortName(w.name))}</button>`).join('')}</div>
+    <button class="btn lift-more" data-action="log-menu">Log something else</button></div>`;
   const sg = !top.extra && gOf(top) === pick, d = last(top);
   return `<div class="card lift-hero"><p class="lift-wk"><span>This week</span> ${wk.join(' · ')}${sets ? ` · ${sets} set${sets === 1 ? '' : 's'} today` : ''}</p>
     <div class="eyebrow">${sg ? 'Suggested today' : 'Up next'}</div>
@@ -5593,6 +5612,7 @@ const HOWTO = {
   incline:{ eq:'Barbell on an incline bench (30–45°) with uprights', set:'Back flat on the bench, grip a little wider than your shoulders, shoulder blades pinched.', cues:['Unrack and hold the bar over your shoulders.', 'Lower to your upper chest, just under the collarbone.', 'Press straight back up.'], avoid:'Arching your back to make it flatter.' },
   dbbench:{ eq:'Two dumbbells and a flat bench (per dumbbell)', set:'Sit with the dumbbells on your knees, lie back and bring them up to your chest.', cues:['Press up until your arms are straight over your chest.', 'Lower to the sides of your chest, elbows about 45°.', 'Keep your shoulder blades pinched.'], avoid:'Dropping the dumbbells at the end. Bring them to your chest and sit up.' },
   dbincline:{ eq:'Two dumbbells and an incline bench at 30–45° (per dumbbell)', set:'Sit back with the dumbbells on your knees and bring them up to your shoulders.', cues:['Press up over your upper chest.', 'Lower to the sides of your chest, elbows about 45°.', 'Keep your back on the bench.'], avoid:'Setting the bench so steep it becomes a shoulder press.' },
+  smithbench:{ eq:'Smith machine (a bar on rails) with a flat bench', set:'Slide the bench so the bar comes down over your mid-chest. Set the safety stops just above chest height. Lie back, grip a little wider than your shoulders, feet flat, shoulder blades pinched together.', cues:['Twist the bar off its hooks and hold it with your arms straight.', 'Lower it to your mid-chest, elbows about 45° from your body.', 'Press back up, and twist the bar onto the hooks when you’re done.'], avoid:'Lying too far up or down the bench. The bar can’t move to meet you, so line your chest up with it first.' },
   chestmachine:{ eq:'Chest press machine', set:'Set the seat so the handles line up with your mid-chest. Back flat on the pad.', cues:['Press forward until your arms are nearly straight.', 'Come back slowly to a stretch across your chest.', 'Keep your shoulders down, away from your ears.'], avoid:'Letting the weight stack slam between reps.' },
   inclinemachine:{ eq:'Incline chest press machine', set:'Set the seat so the handles start at your upper chest. Back flat on the pad.', cues:['Press up and forward until your arms are nearly straight.', 'Come back slowly.', 'Keep your shoulders down.'], avoid:'Letting the weight stack slam between reps.' },
   press:{ eq:'Barbell, standing, from a rack at shoulder height', set:'Bar on the front of your shoulders, hands just outside them, elbows slightly in front of the bar.', cues:['Squeeze your glutes and brace so you don’t lean back.', 'Press straight up, moving your head back, then through once the bar passes.', 'Finish with the bar over your mid-foot, arms locked.'], avoid:'Leaning back so it turns into an incline press.' },
@@ -6047,19 +6067,38 @@ function liftWorkoutsCard(){
     <p class="card-sub" style="margin:12px 0 0">${allDone ? `All done. Next time: workout ${keys[(keys.indexOf(day) + 1) % keys.length]}.` : '“Start” walks you through it set by set. Already done it? “Did it” logs every set as written; “Change” if you missed reps.'}</p>
     <div class="wo-sub">Your workouts</div>${woList()}</div>`;
 }
-// Exercises matching what's typed; with nothing typed, the ones you did lately come first.
+// Push, pull, legs or core for any exercise; a custom one goes by its muscles, null when they can't be guessed.
+const PICK_GROUPS = ['Push', 'Pull', 'Legs', 'Core'];
+const M_GROUP = { fdelt:'Push', sdelt:'Push', uchest:'Push', lchest:'Push', triceps:'Push', rdelt:'Pull', lats:'Pull', upback:'Pull', biceps:'Pull', forearm:'Pull',
+  quads:'Legs', hams:'Legs', glutes:'Legs', calves:'Legs', inner:'Legs', outhip:'Legs' };
+const exGroup = l => { if (l.g) return l.g; if (l.legs) return 'Legs'; const m = musclesOf(l).m[0]; return m ? M_GROUP[m] ?? 'Core' : null; };
+// Which group the picker opens on: the one you tapped, else what this workout is so far, else the next in turn.
+const pickGroup = () => LV ? LV.pg ?? groupOf(LV.items.map(it => it.ex)) ?? nextGroup().g : liftUi.pg ?? 'All';
+// Every typed word has to match, in any order, against the name, its other names and the main muscles; name matches first.
+function pickSearch(all, q){
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean), has = t => words.every(w => t.includes(w));
+  const by = all.filter(l => has(l.name.toLowerCase())), more = all.filter(l => !by.includes(l) && has([l.name, ...(l.aka ?? []), ...musclesOf(l).m.map(k => MUSCLES[k]?.[0] ?? '')].join(' ').toLowerCase()));
+  return [...by, ...more];
+}
+// With nothing typed: one group at a time, yours first in the order you did them last time, the rest folded away.
 function pickList(q, attr = 'data-pick-ex'){
-  const all = [...LIFTS, ...doc.liftEx], t = q.trim().toLowerCase();
+  const all = [...LIFTS, ...doc.liftEx], inWo = new Set(attr === 'data-lv-add' && LV ? LV.items.map(it => it.ex) : []);
   // Lifts you've done show your best set, so you know the number to match before you start.
-  const row = l => { const b = liftTop(l.id); return `<button class="ex-row" ${attr}="${l.id}">${esc(l.name)}<small>${b ? `best ${setLabel(liftDef(l.id), b.s)}` : l.g ?? 'Yours'}</small></button>`; };
-  if (t){
-    const hit = all.filter(l => l.name.toLowerCase().includes(t));
+  const row = l => { const b = liftTop(l.id); return `<button class="ex-row" ${attr}="${l.id}">${esc(l.name)}<small>${inWo.has(l.id) ? 'in this workout ✓' : b ? `best ${setLabel(liftDef(l.id), b.s)}` : l.g ?? 'Yours'}</small></button>`; };
+  if (q.trim()){
+    const hit = pickSearch(all, q);
     return (hit.length ? hit.map(row).join('') : '<p class="card-sub">Nothing by that name.</p>') + `<button class="ex-row" ${attr}="_new">Add “${esc(q.trim())}” as a new exercise</button>`;
   }
-  const recent = [...new Set([...doc.lifts].sort(byDate).reverse().map(l => l.ex))].map(liftDef);
-  return (recent.length ? `<div class="ex-group">You’ve done · newest first</div>${recent.map(row).join('')}` : '')
-    + ['Legs', 'Push', 'Pull', 'Core'].map(g => `<div class="ex-group">${g}</div>${LIFTS.filter(l => l.g === g).map(row).join('')}`).join('')
-    + (doc.liftEx.length ? `<div class="ex-group">Yours</div>${doc.liftEx.map(row).join('')}` : '')
+  const g = pickGroup(), fits = l => g === 'All' || (exGroup(l) ?? g) === g;
+  const lastOn = {}, at = {};
+  doc.lifts.forEach((l, i) => { if (!(lastOn[l.ex] > l.date)){ lastOn[l.ex] = l.date; at[l.ex] = i; } });
+  const mine = Object.keys(lastOn).map(liftDef).filter(fits)
+    .sort((a, b) => inWo.has(a.id) - inWo.has(b.id) || (lastOn[a.id] > lastOn[b.id] ? -1 : lastOn[a.id] < lastOn[b.id] ? 1 : at[a.id] - at[b.id]));
+  const rest = all.filter(l => !lastOn[l.id] && fits(l)), label = g === 'All' ? '' : g.toLowerCase() + ' ';
+  const restRows = g === 'All' ? PICK_GROUPS.map(x => { const r = rest.filter(l => (exGroup(l) ?? 'Core') === x); return r.length ? `<div class="ex-group">${x}</div>${r.map(row).join('')}` : ''; }).join('') : rest.map(row).join('');
+  return `<div class="ex-tabs" role="group" aria-label="Show">${[...PICK_GROUPS, 'All'].map(x => `<button class="pill" data-pick-g="${x}" data-pick-attr="${attr}" aria-pressed="${x === g}">${x}</button>`).join('')}</div>`
+    + (mine.length ? `<div class="ex-group">Your ${label}exercises</div>${mine.map(row).join('')}` : '')
+    + (rest.length ? `<details class="ex-more"${mine.length ? '' : ' open'}><summary>${mine.length ? `${rest.length} more ${label}exercises` : `All ${label}exercises`}</summary>${restRows}</details>` : '')
     + `<button class="ex-row" ${attr}="_new">Something else…</button>`;
 }
 function liftLogCard(){
@@ -6925,7 +6964,7 @@ const LMOVES = {
 const kneePad = P => `<rect x="${(P.k1[0] - 9).toFixed(1)}" y="${(P.k1[1] + 3).toFixed(1)}" width="18" height="4" rx="2" class="kit-solid"/>`;
 // Exercises that move the same way share a figure.
 Object.assign(LMOVES, { dbrdl:{ ...LMOVES.rdl, gear:P => bell(P.w1) }, dbbench:{ ...LMOVES.bench, props:BENCH, gear:P => bell(P.w1) },
-  dbincline:{ ...LMOVES.incline, gear:P => bell(P.w1) }, chinup:LMOVES.pullup, hammer:LMOVES.dbcurl, smithsquat:LMOVES.squat,
+  dbincline:{ ...LMOVES.incline, gear:P => bell(P.w1) }, chinup:LMOVES.pullup, hammer:LMOVES.dbcurl, smithsquat:LMOVES.squat, smithbench:LMOVES.bench,
   // Seated, facing you: the pads ride on the outside of the arms (drawn at the elbows) as they lift.
   latmachine:{ dur:1.5, front:true, props:SEAT(45, 86, false),
     a:lpose({ p:[60, 83], f1:[66, 107], f2:[54, 107], kb:-1, kb2:1, front:true, w:[8, 30], w2r:[-8, 30], eb:-1, eb2:1 }),
@@ -8140,6 +8179,12 @@ document.addEventListener('click', async e => {
   if (mt){ prefs.set('movesTab', mt.dataset.movesTab); renderMoves(); return; }
   const lt = e.target.closest('[data-lift-tab]');
   if (lt){ prefs.set('liftTab', lt.dataset.liftTab); readLiftForm(); renderLift(); return; }
+  const pg = e.target.closest('[data-pick-g]');
+  if (pg){
+    const g = pg.dataset.pickG, list = pg.closest('.ex-list');
+    if (LV){ LV.pg = g; liveSave(); } else liftUi.pg = g;
+    list.innerHTML = pickList('', pg.dataset.pickAttr); list.querySelector(`[data-pick-g="${g}"]`)?.focus({ preventScroll:true }); return;
+  }
   const la = LV && e.target.closest('[data-lv-add]');
   if (la){
     let ex = la.dataset.lvAdd;
@@ -8584,7 +8629,7 @@ document.addEventListener('click', async e => {
     case 'lv-empty': readLiftForm(); closeSheet(); liveStart({ name:'Free workout', items:[], free:true }); setTimeout(() => $('[data-action="lv-add-open"]')?.click(), 0); break;
     case 'lv-add-open': openSheet(`<h2 class="sheet-title">Add an exercise</h2>
       <input id="lv-q" class="ex-search" type="search" placeholder="Search, e.g. leg press" autocomplete="off" aria-label="Search exercises">
-      <div class="ex-list" id="lv-list">${pickList('', 'data-lv-add')}</div>`); setTimeout(() => $('#lv-q')?.focus(), 60); break;
+      <div class="ex-list" id="lv-list">${pickList('', 'data-lv-add')}</div>`); break; // no autofocus: a phone's keyboard would cover the list
     case 'lv-save-preset': {
       const m = liftUi.summary, name = $('#sum-name')?.value.trim();
       if (!m?.plan) break;

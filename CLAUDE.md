@@ -161,7 +161,11 @@ data runs through it, so treat changes to data handling with care.
   keeps those sets and adds the swap after. Starting a workout while another is open finishes the open one first.
   Each exercise in the live workout shows “Your best” (`bestBefore`: the top set before today, plus most reps on a weighted
   lift) with a “To beat it” line, and the ✓ button adds “★ new best” when the set as entered would beat it (`liveGoTxt`).
-  The exercise picker lists everything you've done, newest first, with your best set. “Free workout” sits on the hero.
+  The exercise picker (`pickList`) shows one group at a time (Push/Pull/Legs/Core/All chips, `exGroup`): yours first, in the order
+  you did them last time, the rest folded away; in a live workout it opens on that workout's group or the next in turn (`pickGroup`,
+  a tapped chip sticks in `LV.pg`). Search (`pickSearch`) matches words in any order, `aka` names and main muscles. Don't autofocus
+  it: the phone keyboard covers the list. “Free workout” sits on the hero, and leads it once the last three lifting days were all
+  free (`freeHabit`).
   “Try today” (`liveItem`, `it.try`) is double progression: last time's sets at its top weight, one more rep each, until
   every set hits 12 (`REP_HI`), then one step heavier at 8 (`REP_LO`). End → “Delete this workout” (`lv-discard`) removes the
   live workout and every set it logged, with Undo.
