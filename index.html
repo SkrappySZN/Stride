@@ -768,11 +768,14 @@ body.gym main{padding-bottom:0}
 /* Sheets */
 .sheet{position:fixed; inset:0; z-index:60; background:rgba(0,0,0,.5); opacity:0; pointer-events:none; transition:opacity .2s}
 .sheet.open{opacity:1; pointer-events:auto}
-.sheet-panel{position:absolute; left:0; right:0; bottom:0; max-height:90vh; overflow:auto; overscroll-behavior:contain; background:var(--surface); border-radius:22px 22px 0 0; border-top:1px solid var(--line); padding:6px 18px calc(18px + env(safe-area-inset-bottom)); transform:translateY(100%); transition:transform .26s cubic-bezier(.2,.8,.2,1)}
+.sheet-panel{position:absolute; left:0; right:0; bottom:0; max-height:90vh; overflow:auto; overscroll-behavior:contain; background:var(--surface); border-radius:22px 22px 0 0; border-top:1px solid var(--line); padding:0 18px calc(18px + env(safe-area-inset-bottom)); transform:translateY(100%); transition:transform .26s cubic-bezier(.2,.8,.2,1), translate .26s cubic-bezier(.2,.8,.2,1)}
 .sheet.open .sheet-panel{transform:none}
 @media (min-width:721px){ .sheet-panel{left:50%; right:auto; width:560px; bottom:24px; border-radius:22px; border:1px solid var(--line); transform:translate(-50%, 120%)} .sheet.open .sheet-panel{transform:translate(-50%, 0)} }
 @media (prefers-reduced-motion:reduce){ .sheet, .sheet-panel{transition:none} }
-.sheet-grab{width:40px; height:5px; border-radius:3px; background:var(--line); margin:6px auto 12px}
+.sheet-panel.drag{transition:none}
+/* The handle: pull it down or tap it. It stays put while a long list scrolls under it. */
+.sheet-grab{display:block; position:sticky; top:0; z-index:3; width:calc(100% + 36px); height:30px; margin:0 -18px; padding:0; border:0; background:var(--surface); cursor:pointer; touch-action:none}
+.sheet-grab::before{content:''; position:absolute; left:50%; top:11px; width:40px; height:5px; margin-left:-20px; border-radius:3px; background:var(--muted); opacity:.55}
 .sheet .card{border:0; background:none; box-shadow:none; padding:0}
 .sheet-title{margin:0 0 6px; font-size:20px}
 .sheet-actions{display:flex; flex-direction:column; gap:10px}
@@ -5823,12 +5826,45 @@ function renderLive(){
 /* A sheet slides up from the bottom for short tasks (logging a set, the
    workout menu), so the page underneath keeps its place. */
 let sheetDirty = false, sheetWarned = 0;
-document.addEventListener('input', e => { if (e.target.closest?.('#sheet')) sheetDirty = true; });
+// A search isn't something you'd lose, so it doesn't count as typed.
+document.addEventListener('input', e => { if (e.target.closest?.('#sheet') && e.target.type !== 'search') sheetDirty = true; });
+// Closed by the person (outside tap, handle, pull down). Typed something? One stray touch shouldn't throw it away.
+function dismissSheet(){
+  if (sheetDirty && Date.now() - sheetWarned > 3000){ sheetWarned = Date.now(); toast('Close it again to discard what you typed'); return; }
+  closeSheet();
+}
+// Pull down to close: from the handle any time, from anywhere else only once the list is scrolled to its top.
+function sheetDrag(panel){
+  let t0 = null, dy = 0, on = false;
+  const end = ok => {
+    const was = on, fast = t0 && dy > 30 && dy / (Date.now() - t0.at) > .5; t0 = null; on = false;
+    if (!was) return;
+    panel.classList.remove('drag'); if (ok && (dy > Math.min(120, panel.offsetHeight / 3) || fast)) dismissSheet();
+    panel.style.translate = '';
+  };
+  panel.addEventListener('touchstart', e => {
+    const f = e.target.closest('input, textarea, select');
+    if (e.touches.length > 1){ end(false); return; }
+    t0 = f && f === document.activeElement ? null : { x:e.touches[0].clientX, y:e.touches[0].clientY, at:Date.now(), grab:!!e.target.closest('.sheet-grab') }; dy = 0; on = false;
+  }, { passive:true });
+  panel.addEventListener('touchmove', e => {
+    if (!t0) return;
+    const x = e.touches[0].clientX - t0.x, y = e.touches[0].clientY - t0.y;
+    if (!on){
+      if (!x && !y) return;
+      if (!(y > 0 && y > Math.abs(x) && (t0.grab || panel.scrollTop <= 0))){ if (!t0.grab) t0 = null; return; }
+      on = true; panel.classList.add('drag');
+    }
+    if (e.cancelable) e.preventDefault();
+    dy = Math.max(0, y); panel.style.translate = `0 ${dy}px`;
+  }, { passive:false });
+  panel.addEventListener('touchend', () => end(true)); panel.addEventListener('touchcancel', () => end(false));
+}
 function openSheet(html){
   sheetDirty = false;
   let el = $('#sheet');
-  if (!el){ document.body.insertAdjacentHTML('beforeend', '<div id="sheet" class="sheet" role="dialog" aria-modal="true"><div class="sheet-panel"></div></div>'); el = $('#sheet'); }
-  clearTimeout(el._t); el.querySelector('.sheet-panel').innerHTML = `<div class="sheet-grab" aria-hidden="true"></div>${html}`;
+  if (!el){ document.body.insertAdjacentHTML('beforeend', '<div id="sheet" class="sheet" role="dialog" aria-modal="true"><div class="sheet-panel"></div></div>'); el = $('#sheet'); sheetDrag(el.querySelector('.sheet-panel')); }
+  clearTimeout(el._t); el.querySelector('.sheet-panel').innerHTML = `<button type="button" class="sheet-grab" data-action="sheet-dismiss" aria-label="Close"></button>${html}`;
   // Opened in the same tick (a forced layout lets it still slide in), so a quick close can never lose a race with it.
   void el.offsetHeight; el.classList.add('open');
 }
@@ -8228,11 +8264,7 @@ document.addEventListener('click', async e => {
   if (pe){ Object.assign(liftUi, { ex:pe.dataset.pickEx, pick:false, day:null, wo:null, name:pe.dataset.pickEx === '_new' ? (liftUi.q ?? '').trim() : liftUi.name, q:'' }); redrawLiftLog(); return; }
   const hn = e.target.closest('[data-hide-note]');
   if (hn){ prefs.set('hiddenNotes', [...prefs.get('hiddenNotes', []), hn.dataset.hideNote].slice(-50)); render(); toast('Hidden'); return; }
-  if (e.target.id === 'sheet'){
-    // Typed something? One stray tap outside shouldn't throw it away.
-    if (sheetDirty && Date.now() - sheetWarned > 3000){ sheetWarned = Date.now(); toast('Tap outside again to discard what you typed'); return; }
-    closeSheet(); return;
-  }
+  if (e.target.id === 'sheet'){ dismissSheet(); return; }
   const wt = e.target.closest('[data-wo-open]');
   if (wt){ liftUi.woOpen = liftUi.woOpen === wt.dataset.woOpen ? null : wt.dataset.woOpen; readLiftForm(); renderLift(); return; }
   const lc = e.target.closest('[data-lift-chart]');
@@ -8685,6 +8717,7 @@ document.addEventListener('click', async e => {
     }
     case 'lift-log-open': Object.assign(liftUi, { pick:false, q:'', editId:null }); openLogSheet(); break;
     case 'sheet-close': closeSheet(); break;
+    case 'sheet-dismiss': dismissSheet(); break;
     case 'lf-pick': readLiftForm(); liftUi.pick = !liftUi.pick; liftUi.q = ''; redrawLiftLog(); if (liftUi.pick) setTimeout(() => $('#lf-q')?.focus(), 60); break;
     case 'lift-edit-cancel': Object.assign(liftUi, { editId:null, date:null, sets:[{ lb:'', reps:'' }] }); redrawLiftLog(); break;
     case 'wo-extra': {

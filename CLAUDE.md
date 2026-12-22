@@ -46,7 +46,7 @@ data runs through it, so treat changes to data handling with care.
   `<div class="wrap">` cards. Neil chose this layout to differ from his other sites. Don't
   add a sidebar.
 - **App feel on phones**: short tasks open in a bottom sheet (`openSheet`/`closeSheet`: logging a lift, adding a goal
-  or a measurement, the workout menu) instead of forms sitting open on the page. Inputs are 16px on phones so iOS
+  or a measurement, the workout menu) instead of forms sitting open on the page. Pull a sheet down, tap its handle or tap outside to close it (`sheetDrag`, `dismissSheet`). Inputs are 16px on phones so iOS
   doesn't zoom; small text buttons get a larger invisible touch area (`::before`); the status-bar colour follows
   the app's theme. Names people type are cut with `shortName()` in lists. Check pages at 320 and 375px wide.
 - **Plans**: in `PLANS`. `build` and `5k` are fixed 8-week templates gated weekly by
